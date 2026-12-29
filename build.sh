@@ -251,15 +251,24 @@ export ROCKCHIP_TPL="$DDR_BLOB"
 export BL31="${TFA_DIR}/build/$BOARD_SOC/release/bl31/bl31.elf"
 
 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- make "$UBOOT_DEFCONFIG" || die "U-Boot defconfig 失败"
+
+# radxa/vendor 树的 decode_bl31.py shebang 写死 python2（语法本身 py3 兼容），
+# 现代发行版已无 python2，会导致 make_fit_atf.sh 静默失败、itb 缺 ATF
+if [ -f arch/arm/mach-rockchip/decode_bl31.py ]; then
+    sed -i '1s|env python2|env python3|' arch/arm/mach-rockchip/decode_bl31.py || true
+fi
+
 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- make -j$(nproc) || die "U-Boot 编译失败"
 
 # 检查输出
 if [ ! -f "u-boot-rockchip.bin" ] && [ ! -f "u-boot-rockchip.bin.gz" ]; then
-    # 尝试生成 rockchip 格式镜像
-    log_step "生成 u-boot-rockchip.bin..."
-    if [ -f "tools/mkimage" ]; then
+    # vendor 树默认目标不产出 rockchip.bin，补编 FIT（内嵌 $BL31 的 bl31.elf）与 idbloader
+    if [ ! -f "u-boot.itb" ] && [ -f "$BL31" ]; then
+        ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- make u-boot.itb || log_warn "生成 u-boot.itb 失败"
+    fi
+    if [ ! -f "idbloader.img" ] && [ -f "tools/mkimage" ]; then
         ./tools/mkimage -n "${BOARD_SOC}" -T rksd -d "$DDR_BLOB" idbloader.img 2>/dev/null || true
-        cat spl/u-boot-spl.bin >> idbloader.img 2>/dev/null || true
+        cat spl/u-boot-spl-dtb.bin >> idbloader.img 2>/dev/null || cat spl/u-boot-spl.bin >> idbloader.img 2>/dev/null || true
     fi
 fi
 
