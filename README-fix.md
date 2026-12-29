@@ -99,7 +99,7 @@ deepin-build/
 │   │   └── device.conf   # 板卡参数（修复 defconfig/dtb）
 │   ├── cm3588-nas/
 │   │   └── device.conf
-│   ├── orange-pi-5-plus/
+│   ├── orangepi5-plus/
 │   │   └── device.conf   # 参考官方教程配置
 │   └── quartzpro64/
 │       └── device.conf
@@ -127,7 +127,7 @@ sudo ./scripts/common.sh  # 或直接运行 build.sh，会自动安装
 
 # 3. 构建单个板卡
 sudo BOARD=rock-5-itx ./build.sh
-sudo BOARD=orange-pi-5-plus ./build.sh
+sudo BOARD=orangepi5-plus ./build.sh
 
 # 4. 批量构建
 sudo ./build-all.sh
@@ -162,7 +162,7 @@ chmod +x build.sh repack.sh build-all.sh backup-rootfs.sh scripts/common.sh
 
 | 环境变量 | 说明 | 示例 |
 |---------|------|------|
-| `BOARD` | 目标板卡 | `rock-5-itx`, `orange-pi-5-plus` |
+| `BOARD` | 目标板卡 | `rock-5-itx`, `orangepi5-plus` |
 | `SKIP_ROOTFS` | 强制重新构建 rootfs | `1` |
 | `FORCE_REBUILD_KERNEL` | 强制重新编译内核 | `1` |
 | `SKIP_BACKUP` | 跳过 rootfs 备份 | `1` |

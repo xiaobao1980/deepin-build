@@ -40,7 +40,7 @@ sudo BOARD=rock-5-itx ./build.sh
 sudo BOARD=cm3588-nas ./build.sh
 
 # 构建 Orange Pi 5 Plus
-sudo BOARD=orange-pi-5-plus ./build.sh
+sudo BOARD=orangepi5-plus ./build.sh
 
 # 构建 QuartzPro64
 sudo BOARD=quartzpro64 ./build.sh
@@ -108,7 +108,7 @@ rkdeveloptool rd
 │   │   └── overlay/
 │   │       ├── etc/sysctl.d/99-nas-tuning.conf
 │   │       └── etc/samba/smb.conf
-│   ├── orange-pi-5-plus/
+│   ├── orangepi5-plus/
 │   │   ├── device.conf
 │   │   └── overlay/
 │   │       ├── usr/local/bin/fan-control.sh

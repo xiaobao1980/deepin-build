@@ -8,7 +8,7 @@ source "${SCRIPT_DIR}/scripts/common.sh"
 # 支持的板卡列表
 BOARDS=("$@")
 if [ ${#BOARDS[@]} -eq 0 ]; then
-    BOARDS=(rock-5-itx cm3588-nas orange-pi-5-plus quartzpro64)
+    BOARDS=(rock-5-itx cm3588-nas orangepi5-plus quartzpro64)
 fi
 
 log_step "批量构建板卡: ${BOARDS[*]}"
