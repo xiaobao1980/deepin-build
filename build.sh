@@ -80,6 +80,7 @@ if [ "$OS_ID" != "deepin" ] && [ "$OS_ID" != "uos" ]; then
         mkdir -p /usr/share/keyrings
         gpg --no-default-keyring --keyring "$DEEPIN_KEYRING"             --keyserver keyserver.ubuntu.com             --recv-keys 425956BB3E31DF51 F5575F0BCD17A2D3 2>/dev/null || \
         gpg --no-default-keyring --keyring "$DEEPIN_KEYRING"             --keyserver hkps://keyserver.ubuntu.com             --recv-keys 425956BB3E31DF51 F5575F0BCD17A2D3 2>/dev/null || \
+        gpg --no-default-keyring --keyring "$DEEPIN_KEYRING"             --keyserver hkp://keyserver.ubuntu.com:80             --recv-keys 425956BB3E31DF51 F5575F0BCD17A2D3 2>/dev/null || \
         log_warn "keyserver 导入失败，尝试备选方案..."
     fi
 
@@ -97,8 +98,13 @@ if [ "$OS_ID" != "deepin" ] && [ "$OS_ID" != "uos" ]; then
 
     # 验证 keyring
     if [ -f "$DEEPIN_KEYRING" ]; then
-        key_count=$(gpg --no-default-keyring --keyring "$DEEPIN_KEYRING" --list-keys 2>/dev/null | grep -c "^pub")
-        log_ok "Keyring 就绪: $DEEPIN_KEYRING ($key_count keys)"
+        key_count=$(gpg --no-default-keyring --keyring "$DEEPIN_KEYRING" --list-keys 2>/dev/null | grep -c "^pub" || true)
+        if [ "${key_count:-0}" -gt 0 ]; then
+            log_ok "Keyring 就绪: $DEEPIN_KEYRING ($key_count keys)"
+        else
+            log_warn "Keyring 为空（0 keys），删除后 mmdebstrap 将走无 keyring 模式"
+            rm -f "$DEEPIN_KEYRING"
+        fi
     else
         log_warn "GPG Keyring 未生成，mmdebstrap 可能因签名验证失败"
     fi
