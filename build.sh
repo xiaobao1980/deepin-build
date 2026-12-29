@@ -192,6 +192,9 @@ else
     (cd "$UBOOT_DIR" && git pull --ff-only) || log_warn "U-Boot 更新失败，使用本地版本"
 fi
 
+# 应用板卡专属 U-Boot 补丁与文件（UBOOT_PATCHES / UBOOT_FILES）
+apply_source_patches "$UBOOT_DIR" "U-Boot" "${UBOOT_PATCHES:-}" "${UBOOT_FILES:-}"
+
 # 编译 TF-A
 log_step "编译 TF-A (BL31)..."
 cd "$TFA_DIR"
@@ -271,6 +274,9 @@ else
     log_step "更新内核源码..."
     (cd "$KERNEL_DIR" && git pull --ff-only) || log_warn "内核源码更新失败，使用本地版本"
 fi
+
+# 应用板卡专属内核补丁与文件（KERNEL_PATCHES / KERNEL_FILES）
+apply_source_patches "$KERNEL_DIR" "内核" "${KERNEL_PATCHES:-}" "${KERNEL_FILES:-}"
 
 # 检查是否已有编译好的内核 deb
 KERNEL_VERSION=$(get_kernel_version "$KERNEL_DEBS_DIR")

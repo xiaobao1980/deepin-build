@@ -30,7 +30,9 @@ log_step "二次打包: ${BOARD_NAME}"
 log_step "跳过 rootfs 编译，直接生成镜像..."
 
 # 重新执行 build.sh 的 Step 5-6，跳过 1-4
-SKIP_ROOTFS=1 SKIP_BACKUP=1 FORCE_REBUILD_KERNEL=0 \
+# 注意：build.sh 中 SKIP_ROOTFS=1 的语义是"强制重建 rootfs"，
+# 这里必须不设置该变量，build.sh 才会走复用现有 rootfs 的分支
+SKIP_BACKUP=1 FORCE_REBUILD_KERNEL=0 \
     bash -c "source ${SCRIPT_DIR}/build.sh" || die "二次打包失败"
 
 log_ok "二次打包完成"

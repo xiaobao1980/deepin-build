@@ -25,7 +25,9 @@ for board in "${BOARDS[@]}"; do
         FIRST=0
     else
         # 后续复用 rootfs
-        sudo BOARD="$board" SKIP_ROOTFS=1 "${SCRIPT_DIR}/build.sh" || log_warn "板卡 $board 构建失败"
+        # 注意：build.sh 中 SKIP_ROOTFS=1 的语义是"强制重建 rootfs"，
+        # 不设该变量才会走复用分支
+        sudo BOARD="$board" "${SCRIPT_DIR}/build.sh" || log_warn "板卡 $board 构建失败"
     fi
 done
 

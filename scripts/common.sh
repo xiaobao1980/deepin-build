@@ -184,7 +184,76 @@ load_board_config() {
     RKBIN_BRANCH="${RKBIN_BRANCH:-master}"
 }
 
+# 向源码树应用板卡补丁/文件（幂等，记录于树内 .deepin-applied 清单）
+# 用法: apply_source_patches <源码目录> <标签> <补丁列表> <文件列表>
+#   补丁列表: 逗号/空格分隔的 .patch（URL、devices/<board>/ 相对路径或绝对路径）
+#   文件列表: 逗号分隔的 "src::树内目标路径"；内核 rockchip dts 自动登记 Makefile
+apply_source_patches() {
+    local tree="$1" label="$2" patches="$3" files="$4"
+    [ -z "$patches$files" ] && return 0
+
+    local stamp="${tree}/.deepin-applied"
+    local dl_dir="${tree}/.deepin-patches-dl"
+    mkdir -p "$dl_dir"
+
+    _fetch_src() {
+        if [[ "$1" == https://* || "$1" == http://* ]]; then
+            curl -fsSL "$1" -o "$2" || die "${label}: 下载失败 $1"
+        elif [ -f "${SCRIPT_DIR}/devices/${BOARD}/$1" ]; then
+            cp "${SCRIPT_DIR}/devices/${BOARD}/$1" "$2"
+        elif [ -f "$1" ]; then
+            cp "$1" "$2"
+        else
+            die "${label}: 找不到补丁来源 $1"
+        fi
+    }
+
+    local item
+    for item in ${patches//,/ }; do
+        local key="patch:$(basename "$item")"
+        if grep -qxF "$key" "$stamp" 2>/dev/null; then
+            log_step "${label}: 跳过已应用补丁 $(basename "$item")"
+            continue
+        fi
+        local tmp="${dl_dir}/$(basename "$item")"
+        _fetch_src "$item" "$tmp"
+        log_step "${label}: 应用补丁 $(basename "$item")"
+        ( cd "$tree" && patch -p1 -N --no-backup-if-mismatch -i "$tmp" ) \
+            || die "${label}: 补丁应用失败 $(basename "$item")"
+        echo "$key" >> "$stamp"
+    done
+
+    for item in ${files//,/ }; do
+        local src="${item%%::*}" dest="${item#*::}"
+        [ "$src" = "$item" ] && die "${label}: FILES 格式应为 src::dest，收到: $item"
+        local key="file:$(basename "$src")::${dest}"
+        if grep -qxF "$key" "$stamp" 2>/dev/null; then
+            log_step "${label}: 跳过已落文件 ${dest}"
+            continue
+        fi
+        local tmp="${dl_dir}/$(basename "$src")"
+        _fetch_src "$src" "$tmp"
+        mkdir -p "${tree}/$(dirname "$dest")"
+        cp "$tmp" "${tree}/${dest}"
+        log_ok "${label}: 落文件 ${dest}"
+        # 内核 rockchip DTS：自动向 Makefile 登记 dtb 目标
+        case "$dest" in
+            arch/arm64/boot/dts/rockchip/*.dts)
+                local mk="${tree}/arch/arm64/boot/dts/rockchip/Makefile"
+                local dtb="$(basename "${dest%.dts}").dtb"
+                if [ -f "$mk" ] && ! grep -qF "$dtb" "$mk"; then
+                    [ -n "$(tail -c1 "$mk")" ] && echo >> "$mk"
+                    echo "dtb-\$(CONFIG_ARCH_ROCKCHIP) += $dtb" >> "$mk"
+                    log_ok "${label}: Makefile 登记 $dtb"
+                fi
+                ;;
+        esac
+        echo "$key" >> "$stamp"
+    done
+}
+
 # 导出函数
 export -f log_step log_ok log_warn log_error die
 export -f detect_os install_dependencies cleanup_mounts
 export -f find_ddr_blob get_kernel_version load_board_config
+export -f apply_source_patches
